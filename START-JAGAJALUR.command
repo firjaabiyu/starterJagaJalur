@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
 # JagaJalur - satu klik untuk macOS.
 #
-# Klik dua kali di Finder. Terminal terbuka dan menjalankan seluruh alur:
+# Klik dua kali di Finder. Yang dilakukan, berurutan:
 #   1. cek dependency (git, node, python, postgresql), pasang yang kurang
-#   2. unduh kedua repository: backend dan frontend
-#   3. pasang dependency proyek (venv Python, npm ci untuk API dan aplikasi)
-#   4. isi database dengan data uji
-#   5. jalankan API dan aplikasi, keduanya di lingkup lokal
-#   6. tampilkan alamat aplikasi beserta akun untuk masuk
+#   2. pakai folder backend dan frontend yang ada, di mana pun berkas ini berada
+#      (hasil clone atau hasil unduh ZIP sama-sama dipakai); unduh hanya kalau
+#      foldernya benar-benar belum ada
+#   3. pasang dependency proyek, isi database, jalankan API dan aplikasi
+#   4. tampilkan alamat dan akun login
 #
-# Hasil akhir: aplikasi di http://127.0.0.1:3000, API di http://127.0.0.1:4000.
+# Tidak ada yang disalin ke folder lain: backend dan frontend dijalankan dari folder
+# tempat keduanya berada.
 
 set -uo pipefail
 
-WORKDIR="${WORKDIR:-$HOME/jagajalur}"
-BACKEND_DIR="$WORKDIR/jagajalur-backend"
-FRONTEND_DIR="$WORKDIR/jagajalur-frontend"
+# Folder tempat berkas ini berada. Kalau backend, frontend dan berkas ini ditaruh
+# dalam satu folder, ketiganya dipakai dari situ.
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+WORKDIR="${WORKDIR:-$HERE}"
+
 BACKEND_REPO="${BACKEND_REPO:-https://github.com/Nandra-png/jagajalur-backend.git}"
 FRONTEND_REPO="${FRONTEND_REPO:-https://github.com/Nandra-png/jagajalur-frontend.git}"
 
@@ -33,35 +36,56 @@ if ! command -v git >/dev/null 2>&1; then
   exit 1
 fi
 
-mkdir -p "$WORKDIR"
+# A folder counts as one of the two apps by what it contains, not by its name and not
+# by having a .git directory: a zip downloaded from GitHub has no .git.
+looks_backend()  { [ -f "$1/scripts/bootstrap.sh" ] && [ -d "$1/services/api" ]; }
+looks_frontend() { [ -f "$1/package.json" ] && [ -d "$1/src/app" ]; }
 
-# Both repositories are downloaded here, so whoever runs this never clones anything
-# by hand. An existing clone is updated instead of duplicated.
-fetch_repo() {
-  local repo=$1 dir=$2 name=$3
-  if [ -d "$dir/.git" ]; then
-    say "$name sudah ada, memperbarui..."
-    git -C "$dir" fetch --quiet origin || say "  tidak bisa menghubungi origin; memakai yang ada di disk"
-    git -C "$dir" pull --ff-only --quiet || say "  tidak bisa fast-forward; memakai yang ada di disk"
-  else
-    say "mengunduh $name..."
-    if ! git clone --quiet "$repo" "$dir"; then
-      printf '\n  Gagal mengunduh %s. Periksa koneksi internet, lalu jalankan lagi.\n\n' "$name"
-      printf '  Tekan Enter untuk menutup.\n'
-      read -r _
-      exit 1
-    fi
-  fi
+# Search this folder and one level below it.
+find_app() {
+  local kind=$1 dir
+  for dir in "$WORKDIR" "$WORKDIR"/*/; do
+    dir="${dir%/}"
+    [ -d "$dir" ] || continue
+    if [ "$kind" = "backend" ] && looks_backend "$dir"; then printf '%s\n' "$dir"; return 0; fi
+    if [ "$kind" = "frontend" ] && looks_frontend "$dir"; then printf '%s\n' "$dir"; return 0; fi
+  done
+  return 1
 }
 
-fetch_repo "$BACKEND_REPO" "$BACKEND_DIR" "backend"
-fetch_repo "$FRONTEND_REPO" "$FRONTEND_DIR" "frontend"
+BACKEND_DIR="$(find_app backend || true)"
+FRONTEND_DIR="$(find_app frontend || true)"
 
-# The backend's bootstrap does the rest: dependency check, install, database, then
-# starting both servers with the frontend pointed at the local API.
+# Download only what is genuinely missing, and put it here rather than in a folder of
+# the script's own choosing.
+if [ -z "$BACKEND_DIR" ]; then
+  say "backend belum ada di $WORKDIR, mengunduh..."
+  if ! git clone --quiet "$BACKEND_REPO" "$WORKDIR/jagajalur-backend"; then
+    printf '\n  Gagal mengunduh backend. Periksa koneksi internet, lalu jalankan lagi.\n\n'
+    printf '  Tekan Enter untuk menutup.\n'
+    read -r _
+    exit 1
+  fi
+  BACKEND_DIR="$WORKDIR/jagajalur-backend"
+fi
+
+if [ -z "$FRONTEND_DIR" ]; then
+  say "frontend belum ada di $WORKDIR, mengunduh..."
+  if ! git clone --quiet "$FRONTEND_REPO" "$WORKDIR/jagajalur-frontend"; then
+    printf '\n  Gagal mengunduh frontend. Periksa koneksi internet, lalu jalankan lagi.\n\n'
+    printf '  Tekan Enter untuk menutup.\n'
+    read -r _
+    exit 1
+  fi
+  FRONTEND_DIR="$WORKDIR/jagajalur-frontend"
+fi
+
+say "backend  $BACKEND_DIR"
+say "frontend $FRONTEND_DIR"
+
 if [ ! -f "$BACKEND_DIR/scripts/bootstrap.sh" ]; then
   printf '\n  scripts/bootstrap.sh tidak ditemukan di %s\n' "$BACKEND_DIR"
-  printf '  Repository backend tampaknya tidak lengkap.\n\n'
+  printf '  Folder backend tampaknya tidak lengkap.\n\n'
   printf '  Tekan Enter untuk menutup.\n'
   read -r _
   exit 1
