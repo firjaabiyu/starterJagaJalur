@@ -68,6 +68,23 @@ sudo apt install git postgresql-18 postgresql-18-postgis-3 python3.12 python3.12
 3. Python 3.12 — <https://python.org>
 4. PostgreSQL 18 + PostGIS — <https://www.postgresql.org/download/windows/>
 
+Cara cepat lewat PowerShell (jalankan sebagai Administrator):
+
+```powershell
+winget install Git.Git
+winget install OpenJS.NodeJS.LTS
+winget install Python.Python.3.12
+winget install PostgreSQL.PostgreSQL.18
+```
+
+**PostGIS tidak ikut** di paket PostgreSQL. Setelah PostgreSQL terpasang, buka
+**Application Stack Builder** dari Start Menu, pilih PostgreSQL 18, lalu centang
+PostGIS 3.x. Tanpa PostGIS, tabel zona tidak bisa dibuat dan setup berhenti di
+langkah database.
+
+Setelah instalasi, **tutup dan buka lagi** Git Bash supaya `psql` dan `python`
+terbaca, lalu klik dua kali `START-JAGAJALUR.bat` lagi.
+
 Kalau PostgreSQL belum menyala, skrip setup mencoba menyalakannya sendiri. Bila
 gagal, nyalakan lewat aplikasi Services di Windows, `brew services start
 postgresql@18` di macOS, atau `sudo systemctl start postgresql` di Linux.
