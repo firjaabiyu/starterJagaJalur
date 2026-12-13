@@ -5,11 +5,37 @@ memasang dan menjalankan JagaJalur di komputer Anda.
 
 Tidak ada kode aplikasi di sini. Yang dikerjakan berkas itu:
 
-1. meng-clone `jagajalur-backend` (branch `nimoja`) dan `jagajalur-frontend`
-2. memasang semua dependency
-3. mengisi database dengan data uji
-4. menyalakan API dan aplikasi
-5. menampilkan alamat aplikasi beserta akun untuk masuk
+1. **cek dependency project** — menampilkan status setiap alat yang dibutuhkan, dan
+   memasang yang belum ada secara otomatis lewat `winget` / `brew` / `apt`
+2. meng-clone `jagajalur-backend` (branch `nimoja`) dan `jagajalur-frontend`
+3. memasang semua dependency proyek
+4. mengisi database dengan data uji
+5. menyalakan API dan aplikasi
+6. menampilkan alamat aplikasi beserta akun untuk masuk
+
+### Cek dependency
+
+Langkah pertama mencetak tabel seperti ini:
+
+```
+[1/7] Cek dependency project
+
+  CEK DEPENDENCY PROJECT
+
+      git        OK             v2.47.1
+      node       OK             v24.19.0
+      python     OK             python 3.12
+      postgresql OK             18.7 (Homebrew)
+      openssl    OK             OpenSSL 3.5.1
+      gitleaks   TIDAK ADA      opsional, hanya untuk pemeriksaan keamanan
+
+  Semua dependency siap.
+```
+
+Alat yang belum ada akan dipasang sendiri (`TIDAK ADA` → `TERPASANG`) lalu
+pemeriksaan diulang. Kalau ada yang tidak bisa dipasang otomatis, skrip berhenti
+dan menampilkan perintah manual yang tepat untuk sistem Anda — tidak melanjutkan
+dengan alat yang kurang.
 
 ---
 
