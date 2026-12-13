@@ -3,15 +3,32 @@
 Repo ini hanya berisi **pintu masuk**: satu berkas yang Anda klik dua kali untuk
 memasang dan menjalankan JagaJalur di komputer Anda.
 
-Tidak ada kode aplikasi di sini. Yang dikerjakan berkas itu:
+Tidak ada kode aplikasi di sini. Yang dikerjakan berkas itu, berurutan:
 
 1. **cek dependency project** — menampilkan status setiap alat yang dibutuhkan, dan
    memasang yang belum ada secara otomatis lewat `winget` / `brew` / `apt`
-2. meng-clone `jagajalur-backend` (branch `nimoja`) dan `jagajalur-frontend`
-3. memasang semua dependency proyek
+2. **unduh kedua repository** — `jagajalur-backend` dan `jagajalur-frontend`
+3. memasang dependency proyek (venv Python, `npm ci` untuk API dan aplikasi)
 4. mengisi database dengan data uji
-5. menyalakan API dan aplikasi
-6. menampilkan alamat aplikasi beserta akun untuk masuk
+5. **menjalankan API dan aplikasi**, keduanya di lingkup lokal (`127.0.0.1`)
+6. memeriksa bahwa aplikasi benar-benar tersambung ke API lokal, lalu menampilkan
+   alamatnya beserta akun untuk masuk
+
+Anda tidak perlu meng-clone apa pun sendiri, tidak perlu menjalankan `npm install`
+atau `npm run dev` manual.
+
+### Alur lengkapnya
+
+```
+klik berkas
+   → cek dependency (pasang yang kurang)
+   → unduh backend + frontend
+   → pasang dependency proyek
+   → isi database
+   → jalankan API di 127.0.0.1:4000
+   → jalankan aplikasi di 127.0.0.1:3000, menembak API lokal
+   → cek sambungan, lalu tampilkan alamat + akun login
+```
 
 ### Cek dependency
 

@@ -20,9 +20,9 @@ echo.
 
 set "WORKDIR=%USERPROFILE%\jagajalur"
 set "BACKEND_DIR=%WORKDIR%\jagajalur-backend"
+set "FRONTEND_DIR=%WORKDIR%\jagajalur-frontend"
 set "BACKEND_REPO=https://github.com/Nandra-png/jagajalur-backend.git"
-REM Skrip setup ada di branch ini, bukan di branch default repo.
-set "BACKEND_BRANCH=nimoja"
+set "FRONTEND_REPO=https://github.com/Nandra-png/jagajalur-frontend.git"
 
 REM ---------------------------------------------------------------- cari git
 where git >nul 2>&1
@@ -68,24 +68,40 @@ if not defined BASH (
 REM ---------------------------------------------------------------- siapkan folder
 if not exist "%WORKDIR%" mkdir "%WORKDIR%"
 
+REM Kedua repository diunduh di sini, jadi panitia tidak perlu clone manual.
 if not exist "%BACKEND_DIR%\.git" (
-  echo   Mengambil repository backend...
-  git clone --branch "%BACKEND_BRANCH%" "%BACKEND_REPO%" "%BACKEND_DIR%"
+  echo   Mengunduh repository backend...
+  git clone "%BACKEND_REPO%" "%BACKEND_DIR%"
   if errorlevel 1 (
     echo.
-    echo   Gagal clone. Periksa koneksi internet, lalu jalankan lagi.
+    echo   Gagal mengunduh backend. Periksa koneksi internet, lalu jalankan lagi.
     echo.
     pause
     exit /b 1
   )
 ) else (
   echo   Repository backend sudah ada, memperbarui...
-  git -C "%BACKEND_DIR%" checkout "%BACKEND_BRANCH%" 2>nul
   git -C "%BACKEND_DIR%" pull --ff-only
+)
+
+if not exist "%FRONTEND_DIR%\.git" (
+  echo   Mengunduh repository frontend...
+  git clone "%FRONTEND_REPO%" "%FRONTEND_DIR%"
+  if errorlevel 1 (
+    echo.
+    echo   Gagal mengunduh frontend. Periksa koneksi internet, lalu jalankan lagi.
+    echo.
+    pause
+    exit /b 1
+  )
+) else (
+  echo   Repository frontend sudah ada, memperbarui...
+  git -C "%FRONTEND_DIR%" pull --ff-only
 )
 
 REM Git Bash dan WSL sama-sama memakai garis miring biasa.
 set "BACKEND_POSIX=%BACKEND_DIR:\=/%"
+set "FRONTEND_POSIX=%FRONTEND_DIR:\=/%"
 
 REM ---------------------------------------------------------------- jalankan setup
 echo.
@@ -96,9 +112,11 @@ echo.
 if defined USE_WSL (
   set "WSLPATH="
   for /f "usebackq delims=" %%p in (`wsl.exe wslpath -a "%BACKEND_POSIX%"`) do set "WSLPATH=%%p"
-  wsl.exe bash -lc "cd '!WSLPATH!' && bash scripts/bootstrap.sh"
+  set "WSLFE="
+  for /f "usebackq delims=" %%p in (`wsl.exe wslpath -a "%FRONTEND_POSIX%"`) do set "WSLFE=%%p"
+  wsl.exe bash -lc "cd '!WSLPATH!' && WORKDIR='%WORKDIR%' FRONTEND_DIR='!WSLFE!' bash scripts/bootstrap.sh"
 ) else (
-  "%BASH%" --login -c "cd '%BACKEND_POSIX%' && bash scripts/bootstrap.sh"
+  "%BASH%" --login -c "cd '%BACKEND_POSIX%' && FRONTEND_DIR='%FRONTEND_POSIX%' bash scripts/bootstrap.sh"
 )
 
 if errorlevel 1 (
